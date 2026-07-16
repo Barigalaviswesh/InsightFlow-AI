@@ -1,13 +1,28 @@
 import os
+import sys
+from pathlib import Path
+
+# Resolve root imports if running inside the backend folder
+BASE_DIR = Path(__file__).resolve().parents[2]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from backend.app.api.upload import router as upload_router
-from backend.app.api.dashboard import router as dashboard_router
-from backend.app.api.report import router as report_router
-from backend.app.api.history import router as history_router
+
+# Versioned API Routers
+from backend.app.api.v1.auth_router import router as auth_router_v1
+from backend.app.api.v1.dataset_router import router as dataset_router_v1
+from backend.app.api.v1.analysis_router import router as analysis_router_v1
+from backend.app.api.v1.report_router import router as report_router_v1
+from backend.app.api.v1.settings_router import router as settings_router_v1
+
+# Middlewares & Handlers
+from backend.app.core.logging_config import CorrelationIdMiddleware
+from backend.app.core.security_middleware import SecurityHeadersMiddleware
+from backend.app.core.exceptions import setup_exception_handlers
 
 # Database
 from backend.app.database.database import Base, engine
@@ -18,9 +33,16 @@ from backend.app.database.user_model import User
 
 app = FastAPI(
     title="InsightFlow AI",
-    description="AI Powered Data Analytics Platform",
+    description="Data analytics platform for uploading, analyzing, and reporting on datasets.",
     version="1.0.0"
 )
+
+# -----------------------------
+# Middlewares & Handlers Setup
+# -----------------------------
+app.add_middleware(CorrelationIdMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
+setup_exception_handlers(app)
 
 # -----------------------------
 # Create Database Tables
@@ -34,6 +56,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -69,13 +94,13 @@ app.mount(
     name="reports"
 )
 
-# -----------------------------
-# Routers
-# -----------------------------
-app.include_router(upload_router)
-app.include_router(dashboard_router)
-app.include_router(report_router)
-app.include_router(history_router)
+
+# Versioned API Routers (v1)
+app.include_router(auth_router_v1, prefix="/api/v1")
+app.include_router(dataset_router_v1, prefix="/api/v1")
+app.include_router(analysis_router_v1, prefix="/api/v1")
+app.include_router(report_router_v1, prefix="/api/v1")
+app.include_router(settings_router_v1, prefix="/api/v1")
 
 # -----------------------------
 # Root

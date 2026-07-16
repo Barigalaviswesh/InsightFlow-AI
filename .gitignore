@@ -24,7 +24,10 @@ build/
 .ipynb_checkpoints/
 
 # Generated Reports
-reports/generated/
+backend/app/reports/generated/
 
 # Processed Data
 data/processed/
+
+# Uploaded Files
+backend/app/uploads/

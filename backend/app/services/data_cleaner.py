@@ -2,36 +2,26 @@ import pandas as pd
 
 
 def clean_data(df: pd.DataFrame):
-    """
-    Cleans the uploaded dataset.
-    """
-
     rows_before = len(df)
 
-    # Remove duplicate rows
+    # drop dupes first
     duplicate_rows = int(df.duplicated().sum())
     df = df.drop_duplicates()
 
-    # Fill missing numeric values
-    numeric_columns = df.select_dtypes(include=["number"]).columns
+    numeric_cols = df.select_dtypes(include=["number"]).columns
+    for col in numeric_cols:
+        df[col] = df[col].fillna(df[col].mean())
 
-    for column in numeric_columns:
-        df[column] = df[column].fillna(df[column].mean())
-
-    # Fill missing text values
-    text_columns = df.select_dtypes(include=["object"]).columns
-
-    for column in text_columns:
-        df[column] = df[column].fillna("Unknown")
-        df[column] = df[column].str.strip()
-
-    rows_after = len(df)
+    text_cols = df.select_dtypes(include=["object"]).columns
+    for col in text_cols:
+        df[col] = df[col].fillna("Unknown")
+        df[col] = df[col].str.strip()
 
     report = {
         "rows_before": rows_before,
-        "rows_after": rows_after,
+        "rows_after": len(df),
         "duplicates_removed": duplicate_rows,
-        "missing_values_after_cleaning": int(df.isnull().sum().sum())
+        "nulls_filled": int(df.isnull().sum().sum()),
     }
 
     return df, report

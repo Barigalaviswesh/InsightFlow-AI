@@ -1,10 +1,12 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from dotenv import load_dotenv
+from pathlib import Path
 import os
 
-# Load .env file
-load_dotenv()
+# Load .env from backend or root directory
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(BACKEND_DIR / ".env")
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
@@ -14,7 +16,11 @@ if not DATABASE_URL:
 # PostgreSQL Engine
 engine = create_engine(
     DATABASE_URL,
-    echo=True  # Shows SQL queries in terminal (optional)
+    pool_size=10,
+    max_overflow=20,
+    pool_recycle=3600,
+    pool_pre_ping=True,
+    echo=False
 )
 
 # Session
@@ -28,7 +34,6 @@ SessionLocal = sessionmaker(
 Base = declarative_base()
 
 
-# Dependency (will be useful later for Authentication & APIs)
 def get_db():
     db = SessionLocal()
     try:
